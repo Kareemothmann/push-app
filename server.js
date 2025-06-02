@@ -3,23 +3,32 @@ const express = require('express');
 const webpush = require('web-push');
 const path = require('path');
 const bodyParser = require('body-parser');
+const cors = require('cors');
 
 const app = express();
-const port = 3000;
+const port = process.env.PORT || 3000;
 
-// Replace with your public IP or localhost
-const allowedAdminIPs = ['197.134.207.117', '::1', '127.0.0.1'];
+// Allowed admin IPs for login (adjust your IPs here)
+const allowedAdminIPs = ['197.134.207.117','66.241.125.99', '::1', '127.0.0.1'];
 
 let subscriptions = [];
 
-// Replace with your own keys (generate with web-push)
-const vapidKeys = webpush.generateVAPIDKeys();
+// Generate your VAPID keys once and replace here for stability
+const vapidKeys = {
+  publicKey: 'YOUR_PUBLIC_KEY_HERE',
+  privateKey: 'YOUR_PRIVATE_KEY_HERE'
+};
 
 webpush.setVapidDetails(
-  'mailto:nkh37533@gmail.com',
+  'mailto:you@example.com',
   vapidKeys.publicKey,
   vapidKeys.privateKey
 );
+
+// Enable CORS for all origins (adjust in production!)
+app.use(cors({
+  origin: '*'
+}));
 
 app.use(bodyParser.json());
 app.use(express.static(path.join(__dirname, 'public')));
@@ -44,7 +53,10 @@ app.post('/sendNotification', (req, res) => {
   const payload = JSON.stringify({ title, body });
 
   Promise.all(
-    subscriptions.map(sub => webpush.sendNotification(sub, payload))
+    subscriptions.map(sub => webpush.sendNotification(sub, payload).catch(e => {
+      // Remove invalid subscriptions
+      subscriptions = subscriptions.filter(s => s !== sub);
+    }))
   )
     .then(() => res.status(200).json({ message: 'Notifications sent' }))
     .catch(err => {
@@ -55,5 +67,4 @@ app.post('/sendNotification', (req, res) => {
 
 app.listen(port, () => {
   console.log(`Server running at http://localhost:${port}`);
-  console.log(`VAPID Public Key:\n${vapidKeys.publicKey}`);
 });
