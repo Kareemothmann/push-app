@@ -15,8 +15,8 @@ let subscriptions = [];
 
 // Generate your VAPID keys once and replace here for stability
 const vapidKeys = {
-  publicKey: 'YOUR_PUBLIC_KEY_HERE',
-  privateKey: 'YOUR_PRIVATE_KEY_HERE'
+  publicKey: 'BLb5tET_oKSCeBMrGi7uY5QZ5HPdkMRyoiklkk5U9EfuHAiCMu18D87F9mFGWHOIWO_5WA6v_MeGeNrRcTNYJ40',
+  privateKey: 'rHQbr3VElMlJriWFYMFp9bNxe8Mlh24jZlsCwt8pOf0'
 };
 
 webpush.setVapidDetails(
