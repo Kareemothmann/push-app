@@ -8,22 +8,29 @@ const cors = require('cors');
 const app = express();
 const port = process.env.PORT || 3000;
 
-// Allowed admin IPs for login (adjust your IPs here)
-const allowedAdminIPs = ['197.134.207.117','66.241.125.99', '::1', '127.0.0.1'];
+// Admin IPs allowed to send notifications. Localhost is always allowed.
+// Add more as a comma-separated list in the ADMIN_IPS environment variable,
+// e.g. ADMIN_IPS="203.0.113.5,198.51.100.7"
+const allowedAdminIPs = [
+  '::1',
+  '127.0.0.1',
+  ...(process.env.ADMIN_IPS || '').split(',').map(ip => ip.trim()).filter(Boolean)
+];
+
+// VAPID keys are read from environment variables, never from the code.
+// Generate a pair once with: npx web-push generate-vapid-keys
+const vapidPublicKey = process.env.VAPID_PUBLIC_KEY;
+const vapidPrivateKey = process.env.VAPID_PRIVATE_KEY;
+const vapidSubject = process.env.VAPID_SUBJECT || 'mailto:you@example.com';
+
+if (!vapidPublicKey || !vapidPrivateKey) {
+  console.error('Missing VAPID_PUBLIC_KEY or VAPID_PRIVATE_KEY environment variable.');
+  process.exit(1);
+}
 
 let subscriptions = [];
 
-// Generate your VAPID keys once and replace here for stability
-const vapidKeys = {
-  publicKey: 'BLb5tET_oKSCeBMrGi7uY5QZ5HPdkMRyoiklkk5U9EfuHAiCMu18D87F9mFGWHOIWO_5WA6v_MeGeNrRcTNYJ40',
-  privateKey: 'rHQbr3VElMlJriWFYMFp9bNxe8Mlh24jZlsCwt8pOf0'
-};
-
-webpush.setVapidDetails(
-  'mailto:you@example.com',
-  vapidKeys.publicKey,
-  vapidKeys.privateKey
-);
+webpush.setVapidDetails(vapidSubject, vapidPublicKey, vapidPrivateKey);
 
 // Enable CORS for all origins (adjust in production!)
 app.use(cors({
@@ -34,7 +41,7 @@ app.use(bodyParser.json());
 app.use(express.static(path.join(__dirname, 'public')));
 
 app.get('/vapidPublicKey', (req, res) => {
-  res.send(vapidKeys.publicKey);
+  res.send(vapidPublicKey);
 });
 
 app.post('/subscribe', (req, res) => {
